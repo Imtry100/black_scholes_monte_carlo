@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Black Scholes & Monte Carlo Option Pricing</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #0056b3; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+        label { font-weight: bold; margin-bottom: 5px; }
+        input, select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background-color: #0056b3; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; margin-top: 10px; }
+        button:hover { background-color: #004494; }
+        .results { margin-top: 20px; padding: 15px; background: #e9ecef; border-radius: 5px; display: none; }
+        .results h3 { margin-top: 0; }
+        pre { background: #333; color: #fff; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Options Pricing Engine</h1>
+        <p style="text-align:center;">Black-Scholes & Monte Carlo Simulation</p>
+        
+        <div id="pricing-form">
+            <div class="form-group">
+                <label>Stock Price (S)</label>
+                <input type="number" id="S" value="100" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Strike Price (K)</label>
+                <input type="number" id="K" value="100" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Time to Expiry (years, T)</label>
+                <input type="number" id="T" value="1.0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Risk-free Rate (r)</label>
+                <input type="number" id="r" value="0.05" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Volatility (sigma)</label>
+                <input type="number" id="sigma" value="0.2" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>Option Type</label>
+                <select id="option_type">
+                    <option value="call">Call</option>
+                    <option value="put">Put</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monte Carlo Paths</label>
+                <input type="number" id="n_paths" value="10000" step="1000">
+            </div>
+            
+            <button onclick="calculate()">Calculate Prices</button>
+        </div>
+
+        <div class="results" id="results">
+            <h3>Black-Scholes Pricing</h3>
+            <pre id="bs-result"></pre>
+            
+            <h3>Monte Carlo Pricing</h3>
+            <pre id="mc-result"></pre>
+        </div>
+    </div>
+
+    <script>
+        async function calculate() {
+            const payload = {
+                S: parseFloat(document.getElementById('S').value),
+                K: parseFloat(document.getElementById('K').value),
+                T: parseFloat(document.getElementById('T').value),
+                r: parseFloat(document.getElementById('r').value),
+                sigma: parseFloat(document.getElementById('sigma').value),
+                option_type: document.getElementById('option_type').value,
+                n_paths: parseInt(document.getElementById('n_paths').value)
+            };
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('bs-result').textContent = "Calculating...";
+            document.getElementById('mc-result').textContent = "Calculating...";
+
+            try {
+                // Fetch Black-Scholes
+                const bsRes = await fetch('/api/black_scholes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const bsData = await bsRes.json();
+                document.getElementById('bs-result').textContent = JSON.stringify(bsData, null, 2);
+
+                // Fetch Monte Carlo
+                const mcRes = await fetch('/api/monte_carlo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const mcData = await mcRes.json();
+                document.getElementById('mc-result').textContent = JSON.stringify(mcData, null, 2);
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                document.getElementById('bs-result').textContent = "Error: Make sure backend is running.";
+                document.getElementById('mc-result').textContent = "Error: Make sure backend is running.";
+            }
+        }
+    </script>
+</body>
+</html>
